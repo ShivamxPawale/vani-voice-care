@@ -1,77 +1,93 @@
-# Vani Voice Care
+# Vani — Voice-First Visit Logger for ASHA & Anganwadi Workers
 
-Build "Vani", a mobile-first React + Vite + Tailwind CSS web application (PWA-ready, works in Chrome) that serves as a voice-first antenatal visit logger for ASHA and Anganwadi workers in India. It listens during a home visit, fills a structured health form live from Hindi/Hinglish speech, flags danger signs deterministically, and prompts for missing checks. It records and alerts, and NEVER diagnoses.
+**Vani** is a mobile-first, voice-first antenatal visit logger built for India's ~10 lakh+ ASHA (Accredited Social Health Activist) and Anganwadi workers. Instead of filling out multiple paper registers or typing into complex English-labelled forms after a long day of door-to-door visits, workers speak naturally in Hindi and Hinglish *during* the home visit.
 
----
-1. MANDATORY DEPLOYMENT & ZERO-KEY REQUIREMENTS
-- Include a production-ready `Dockerfile` and `docker-compose.yml` that builds and serves the app on port 3000 (`ports: - "3000:3000"`). Running `docker compose up` must immediately open Vani's main screen at http://localhost:3000 (not a default server page).
-- Include a `.env.example` file with placeholder values (e.g., `VITE_OPENAI_API_KEY=your_key_here`).
-- ZERO-KEY STARTUP: The app MUST start and run fully without a `.env` file or any API keys.
-  - If `VITE_OPENAI_API_KEY` is not set, display a small non-blocking banner: "API key not set — running in Local Hinglish Parser mode" and automatically use a built-in, custom JavaScript Hinglish/Hindi rule-based NLP extractor (regex + Hindi number normalizer like "ek sau chalees" / "aathva" -> digits) so every feature works 100% locally without keys.
-  - If an API key is provided, optionally call the OpenAI API for JSON extraction, falling back to the local parser on error.
-- Write clean, modular, original code (well over 300 lines across components, parser, rules engine, and state machine).
+Vani listens only after consent and activation, populates structured health fields live on screen, flags deterministic danger signs without diagnosing, prompts for missing checklist items, reads back key facts for voice confirmation, and logs high-risk alerts for the ANM/Supervisor—all before the worker leaves the doorstep.
 
 ---
-2. USERS, UI & ACCESSIBILITY
-- Target users: Rural ASHA/Anganwadi workers speaking Hindi and Hinglish (e.g., "BP", "iron tablet", "soojan", "TT").
-- Design: Mobile-first layout (centered mobile frame on desktop, full-screen on mobile), large touch targets, high-contrast big text, minimal clutter.
-- Bilingual labels: Devanagari (Hindi) primary labels with English field names underneath.
-- Visible privacy footer on all screens: "Listening only after activation. Data stays on this device."
-- Every spoken prompt must also appear as clearly visible on-screen text.
-- Include a top tab bar to switch between: (1) "Visit / निरीक्षण" (ASHA view) and (2) "Supervisor / ANM" (saved visits & high-risk flags list, pre-seeded with 3 mock patients—no real patient data).
 
----
-3. VOICE FLOW (STEP-BY-STEP STATE MACHINE)
-- Screen 1 (Ready):
-  - Consent reminder at top: "परिवार से अनुमति लें (Ask the family's permission)".
-  - One giant microphone button labeled "निरीक्षण शुरू करें बोलें (Tap & say to start)".
-  - A prominent "Demo Mode (No Mic)" button that runs a realistic simulated visit step-by-step with pre-filled Hinglish narration ("Sunita, aathva mahina, BP 140/90, pair mein soojan hai, iron ki goli di") so evaluators without a microphone can test the entire flow.
-- Step 1 (Activation):
-  - Use the browser's Web Speech API (`SpeechRecognition` set to `hi-IN`, continuous mode).
-  - Nothing is transcribed or stored until the activation phrase "निरीक्षण शुरू करें" (or "nirikshan shuru karein" / tap-to-start fallback) is detected.
-  - On activation, play a soft Web Audio API chime, speak "ठीक है, बोलिए" using `window.speechSynthesis` (Hindi voice), and transition to the Live Capture screen.
-- Step 2 (Live Capture):
-  - Stream the live transcript on screen; allow tapping any word to edit/correct it.
-  - Show a live microphone noise/volume indicator bar (using Web Audio `AnalyserNode`) and a "Pause / रोकें" button for when family members speak, plus a Push-to-Talk fallback button.
-  - Extract speech into this exact JSON schema:
-    `{ name, age, pregnancy_month, bp_systolic, bp_diastolic, weight_kg, symptoms: [], iron_tablets_given: boolean, tt_vaccine_status, next_visit_date, household_illness }`.
-  - Highlight each form field briefly as it populates live. Show low-confidence or edited fields in amber.
-- Step 3 (Deterministic Danger Flag Engine):
-  - Store rules in an editable `src/config/dangerRules.json` file (NOT LLM-driven).
-  - Run the rule checker after every field update. Starter rules:
-    1. `bp_systolic >= 140` or `bp_diastolic >= 90` combined with swelling/soojan
-    2. Heavy bleeding ("bleeding" / "khoon")
-    3. No fetal movement ("bachcha nahi hil raha" / "no movement")
-  - When triggered, show a bold red banner: "रेफर करें / फॉलो-अप ज़रूरी (Refer or follow up) — Vani diagnose nahi karta." and speak the alert once.
-- Step 4 (Plausibility & Noise Guards):
-  - Reject implausible values (e.g., BP > 250 or < 60, weight < 30 kg). Do not save them; prompt: "BP [value] सुना। क्या यह सही है?"
-  - If transcript confidence is low, prompt: "आवाज़ साफ़ नहीं है, दोबारा बोलिए" and keep previous values unchanged.
-- Step 5 (End & Missing-Field Checklist):
-  - When the worker says "निरीक्षण खत्म" (or taps "End Visit"), compare the form against a fixed required-fields checklist (`weight_kg`, `household_illness`, `tt_vaccine_status`).
-  - Speak only the missing checklist items (e.g., "वज़न दर्ज नहीं है। घर में कोई और बीमार है?"). Allow her to answer by voice (or Demo Mode button) to fill the gaps.
-- Step 6 (Read-back & Voice Confirmation):
-  - Vani reads back the key recorded facts in Hindi (e.g., "सुनीता, आठवां महीना, BP 140/90, पैरों में सूजन, आयरन दी। सही है?").
-  - Wait for "हाँ" (or Confirm button) to save, or "नहीं, BP 130/90" to correct. Nothing saves without explicit confirmation.
-- Step 7 (Save & Supervisor View):
-  - Save the confirmed record to `localStorage`, show "सहेजा गया (Saved)", and display the record (with any red danger flags highlighted at the top) in the Supervisor / ANM tab.
+## Quick Start (Docker — Recommended)
 
-This project was built with [Lovable](https://lovable.dev).
+Vani is packaged as a single-container application that runs **out of the box with zero API keys and no `.env` file required**.
 
-## Build with Lovable
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Docker Compose)
+- Google Chrome (recommended for Web Speech API support)
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/90f34f88-ae8c-4f90-a6ed-7edd1dcf0794).
+### Run with One Command
+1. Clone the repository and enter the project folder:
+   ```bash
+   git clone <your-repo-url>
+   cd vani-voice-care
+Start the application (no .env file needed):Bashdocker compose up --build
+Open Google Chrome and visit:Plaintexthttp://localhost:3000
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Testing without a microphone: Click the Demo Mode button on the main screen to run a complete simulated visit ("Sunita, aathva mahina, BP 140/90, pair mein soojan hai, iron ki goli di") with live form extraction, danger-sign flagging, missing-field prompts, readback confirmation, and Supervisor dashboard logging.
+Optional: Environment VariablesIf you want to enable optional cloud LLM extraction instead of the built-in local Hinglish parser, copy .env.example to .env and add your key:Bashcp .env.example .env
+If no .env file or API key is present, Vani automatically runs in Local Hinglish Parser mode with full functionality.Local Development (Without Docker)If you prefer running the dev server directly:Bashbun install && bun run dev
+# or using npm:
+npm install && npm run dev
 
-## Development
+# Workflow
+Core Workflow (7-Step Voice State Machine)
+Consent & Activation: Displays "परिवार से अनुमति लें" (Ask the family's permission). Nothing is transcribed or stored until the activation phrase ("निरीक्षण शुरू करें") or tap-to-start trigger is used.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Live Capture: Streams Hinglish speech to screen, normalizes Hindi numbers ("ek sau chalees" → 140, "aathva" → 8), and populates structured antenatal fields live.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+Deterministic Danger-Sign Flagging: Runs a rule-based engine (src/config/dangerRules.json)—never an LLM—to flag high-risk patterns (e.g., BP ≥ 140/90 + swelling, heavy bleeding, no fetal movement) with a red "रेफर करें / फॉलो-अप ज़रूरी — Vani diagnose nahi karta" banner.
+
+Plausibility & Noise Guards: Rejects implausible values (e.g., BP > 250 or < 60, weight < 30 kg) and monitors background noise levels via Web Audio API.
+
+Missing-Field Checklist: On "निरीक्षण खत्म", checks against a fixed guideline checklist and prompts only for missing required items.
+
+Voice Readback & Confirmation: Reads back recorded facts in Hindi. Nothing is saved without explicit "हाँ" (confirm) approval.
+
+Save & Supervisor View: Saves locally and surfaces flagged high-risk visits at the top of the Supervisor / ANM tab.
+
+# Tech Stack & Why We Chose It
+Frontend & Build (React, TypeScript, Vite, Tailwind CSS): Enables fast mobile-first UI development with modular state management and strong type safety for structured medical form schemas.
+
+Speech-to-Text (Browser Web Speech API — hi-IN): Requires zero API keys, zero server round-trips, and works instantly in Chrome so the prototype runs reliably without paid credentials.
+
+Text-to-Speech (Browser speechSynthesis — hi-IN): Delivers immediate Hindi voice prompts, danger-sign alerts, and readback locally with no external TTS setup.
+
+Audio Monitoring (Browser Web Audio API — AnalyserNode): Powers the live background-noise meter and soft activation chime natively in the browser.
+
+NLP Extraction (Custom Local Hinglish Parser + Optional LLM): Combines src/lib/vani/parser.ts and hindiNumbers.ts to guarantee 100% zero-key functionality during evaluation, while supporting optional cloud LLM upgrades via .env.
+
+Safety / Alert Engine (Deterministic JSON Rules — src/config/dangerRules.json): Keeps clinical red flags auditable, predictable, and completely free of LLM hallucinations.
+
+Storage (Browser localStorage with 3 mock patients): Eliminates database container overhead while preserving saved visits across reloads for the ANM/Supervisor view.
+
+Containerization (Single-container Docker + docker-compose.yml): Ensures reliable one-command startup on port 3000 across any machine.
+
+# Prototype Limitations
+Browser-Dependent Voice Quality: Relies on Chrome's built-in Web Speech API, which requires an active internet connection and can struggle with heavy rural accents, regional dialects beyond Hindi/Hinglish, or noisy environments.
+
+No Cloud Backend or Real Sync: All visit records and Supervisor/ANM alerts are stored locally in localStorage on the same device using mock patient data.
+
+Single Visit Type: Scoped strictly to Antenatal Checkups (ANC) rather than newborn care, immunization schedules, or postnatal visits.
+
+Rule-Based Local Extraction: Without an external LLM key, the local Hinglish parser handles structured antenatal phrases well but is less flexible than a fine-tuned Indic speech/NLP model on unstructured conversational speech.
+
+No Authentication or Encryption: Built with mock data only; lacks role-based login, audit logs, and healthcare-grade encryption.
+
+# Why We Kept It Limited to This
+Validate the Core Voice-First Loop First: The primary risk in building for ASHA workers is usability, not backend scaling. Scoping to a single visit type (antenatal checkups) let us focus on getting consent-first activation, Hinglish capture, deterministic flagging, and voice readback right.
+
+Zero-Key, One-Command Reliability: Hackathon prototypes often fail when evaluators lack third-party API keys or hit multi-container Docker issues. A frontend-first architecture with a built-in local Hinglish parser guarantees Vani starts cleanly and demonstrates the full workflow on any machine.
+
+Clinical Safety Over AI Hype: Keeping danger-sign detection strictly rule-based and non-diagnostic from day one establishes the exact safety boundary required before adding heavier AI models.
+
+# Expectations for the Full-Fledged Production Application
+When transitioning Vani from a hackathon prototype to a real-world rural health deployment, the core voice workflow and deterministic safety engine remain the same, while the underlying infrastructure upgrades to:
+
+Native Android App (Kotlin / React Native): Optimized for budget Android phones with true offline-first operation, background audio control, and low-RAM performance.
+
+Indic Voice AI + Offline Fallback: Production Speech-to-Text and Text-to-Speech powered by Indic-specialized models (e.g., Sarvam AI for noisy code-switched Hindi/Marathi/regional dialects) paired with an on-device Whisper fallback so visits work seamlessly in zero-network villages.
+
+Offline-First Sync & Backend: On-device encrypted SQLite / Room DB that queues visits offline and automatically syncs via a secure backend (FastAPI / Node.js + PostgreSQL) to the ANM/PHC dashboard once connectivity returns.
+
+Expanded Clinical Modules: Full support for Postnatal Care (PNC), newborn visits, vaccination tracking, and multi-language regional packs (Marathi, Bhojpuri, Bengali, Tamil, etc.).
+
+Government Integration & Compliance: Integration with NHM (National Health Mission) and ABDM (Ayushman Bharat Digital Mission) registries, role-based access control (ASHA / ANM / Medical Officer), consent audit trails, and full DPDP Act compliance for sensitive health data.
