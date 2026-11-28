@@ -17,7 +17,7 @@ Vani is packaged as a single-container application that runs **out of the box wi
 ### Run with One Command
 1. Clone the repository and enter the project folder:
    ```bash
-   git clone <your-repo-url>
+   git clone "https://github.com/tanvi-hub-tech/vani-voice-care"
    cd vani-voice-care
 Start the application (no .env file needed):Bashdocker compose up --build
 Open Google Chrome and visit:Plaintexthttp://localhost:3000
