@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "note": "Deterministic danger-sign rules. Edit freely. Conditions: {field, op, value} | {symptom} | {all: [...]} | {any: [...]}. Vani records and alerts; it never diagnoses.",
+  "rules": [
+    {
+      "id": "high_bp_swelling",
+      "label_hi": "हाई BP के साथ सूजन",
+      "label_en": "High BP with swelling",
+      "when": {
+        "all": [
+          { "any": [
+            { "field": "bp_systolic", "op": ">=", "value": 140 },
+            { "field": "bp_diastolic", "op": ">=", "value": 90 }
+          ] },
+          { "symptom": "swelling" }
+        ]
+      }
+    },
+    {
+      "id": "heavy_bleeding",
+      "label_hi": "ज़्यादा खून आना",
+      "label_en": "Heavy bleeding",
+      "when": { "symptom": "bleeding" }
+    },
+    {
+      "id": "no_fetal_movement",
+      "label_hi": "बच्चा नहीं हिल रहा",
+      "label_en": "No fetal movement",
+      "when": { "symptom": "no_fetal_movement" }
+    }
+  ]
+}
